@@ -1,6 +1,6 @@
 <component name="libraryTable">
   <library name="io.github.classgraph" type="repository">
-    <properties maven-id="io.github.classgraph:classgraph:LATEST" />
+    <properties maven-id="io.github.classgraph:classgraph:4.8.181" />
     <CLASSES>
       <root url="jar://$MAVEN_REPOSITORY$/io/github/classgraph/classgraph/4.8.181/classgraph-4.8.181.jar!/" />
     </CLASSES>
