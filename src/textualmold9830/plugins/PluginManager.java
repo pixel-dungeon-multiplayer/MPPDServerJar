@@ -2,22 +2,21 @@ package textualmold9830.plugins;
 
 import com.watabou.pixeldungeon.BuildConfig;
 
-import java.io.File;
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.lang.reflect.Field;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 public class PluginManager {
 
     private List<Plugin> plugins = new ArrayList<>();
-
+    private HashMap<Plugin, PluginManifest> manifests = new HashMap<>();
     public void loadPlugins() {
         try {
-            plugins = PluginLoader.loadPlugins();
+            manifests = PluginLoader.loadPlugins();
+            plugins = manifests.keySet().stream().toList();
         } catch (IOException | ClassNotFoundException e) {
             e.printStackTrace();
         }
@@ -32,17 +31,15 @@ public class PluginManager {
             plugin.shutdown();
         }
     }
-
-    public void addPlugin(Plugin plugin) {
-        plugins.add(plugin);
-        plugin.initialize();
+    public void registerListener(Listener listener) {
+        EventBus.registerListener(listener);
     }
 
     public List<Plugin> getPlugins() {
         return plugins;
     }
     public void fireEvent(Event event) {
-        plugins.forEach((plugin)->plugin.handleEvent(event));
+        EventBus.fireEvent(event);
         if (BuildConfig.EVENT_LOGGING) {
             try {
                 System.out.println(event.getEventName());
@@ -54,27 +51,14 @@ public class PluginManager {
             }
         }
     }
-    public void removePlugin(String pluginName){
-        for (Plugin plugin: plugins) {
-            if (plugin.getName().equals(pluginName)){
-                plugins.remove(plugin);
-                plugin.shutdown();
 
-            }
-        }
+    private void createPluginFiles(Plugin plugin) {
+        PluginManifest manifest = manifests.get(plugin);
+        String name = manifest.getName();
+        Path.of("config/"+name).toFile().mkdir();
     }
-    private static void createPluginFiles(Plugin plugin) {
-        String name = plugin.getName();
-        try {
-            Path.of("config/"+name).toFile().mkdir();
-            Path configPath = Path.of("config/" + name + "/config.txt");
-            if (!Files.exists(configPath)) {
-                PrintWriter writer = new PrintWriter(configPath.toFile());
-                writer.write(plugin.defaultConfig());
-                writer.close();
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+    public String getConfigFolder(Plugin plugin) {
+        PluginManifest manifest = manifests.get(plugin);
+        return "config/"+manifest.getName();
     }
 }

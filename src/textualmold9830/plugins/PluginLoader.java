@@ -1,50 +1,41 @@
 package textualmold9830.plugins;
 
-import io.github.classgraph.ClassGraph;
-import io.github.classgraph.ClassInfo;
-import io.github.classgraph.ClassInfoList;
-import io.github.classgraph.ScanResult;
-
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.ArrayList;
-import java.util.List;
+import java.util.HashMap;
+import java.util.jar.JarFile;
 
 public class PluginLoader {
     static ArrayList<URLClassLoader> loaders = new ArrayList<>();
     private static final String PLUGINS_DIRECTORY = "plugins";
 
 
-    public static List<Plugin> loadPlugins() throws IOException, ClassNotFoundException {
-        List<Plugin> plugins = new ArrayList<>();
-        File[] pluginFiles = new File("plugins").listFiles();
+    public static HashMap<Plugin, PluginManifest> loadPlugins() throws IOException, ClassNotFoundException {
+        HashMap<Plugin, PluginManifest> plugins = new HashMap<>();
+        File[] pluginFiles = new File(PLUGINS_DIRECTORY).listFiles();
         for (File file : pluginFiles) {
             if (file.getName().endsWith(".jar")) {
+                JarFile jar = new JarFile(file);
+                PluginManifest pluginManifest = new PluginManifest(new String(jar.getInputStream(jar.getJarEntry("plugin.properties")).readAllBytes()));
                 URLClassLoader loader = new URLClassLoader(new URL[]{file.toURI().toURL()});
                 loaders.add(loader);
-                ScanResult result = new ClassGraph()
-                        .addClassLoader(loader)
-                        .enableClassInfo()
-                        .enableFieldInfo()
-                        .scan();
-                ClassInfoList classInfo = result.getClassesImplementing(Plugin.class);
-                classInfo.forEach(info -> plugins.add(loadFromClassInfo(info)));
+                Class<?> pluginClass = loader.loadClass(pluginManifest.mainClass());
+                if (pluginClass.isAssignableFrom(Plugin.class)) {
+                    try {
+                        Plugin plugin = (Plugin) pluginClass.getDeclaredConstructor().newInstance();
+                        plugins.put(plugin, pluginManifest);
+                    } catch (InstantiationException | IllegalAccessException | InvocationTargetException |
+                             NoSuchMethodException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
             }
         }
         return plugins;
-    }
-    public static Plugin loadFromClassInfo(ClassInfo info) {
-        try {
-            Plugin plugin = (Plugin) info.loadClass().getDeclaredConstructor().newInstance();
-            System.out.println("loaded: " + plugin.getName());
-            return plugin;
-        } catch (InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
-            e.printStackTrace();
-        }
-        return null;
     }
     public static Class<?> classForName(String name){
         Class<?> clazz = null;
