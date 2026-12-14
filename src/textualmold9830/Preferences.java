@@ -30,6 +30,7 @@ public class Preferences {
     public static int customRelayPort = 0;
     public static float timeToSkipTurn = 10;
     public static boolean sharedHunger = true;
+    public static boolean potionOfStrengthAppliesToEveryone = true;
     public static int levelSize = 32;
     public static ITEM_COLLECTED_MESSAGE_MODE itemCollectedMessageMode;
 
@@ -93,5 +94,10 @@ public class Preferences {
         SHOW_FOR_ALL,
         SHOW_FOR_ALL_NOT_IMPORTANT,
         DONT_SHOW_FOR_ALL
+    }
+    public enum HERO_DEATH_ITEM_BEHAVIOUR {
+        KEEP_EQUIPMENT,
+        DROP_EVERYTHING,
+        DROP_IMPORTANT
     }
 }

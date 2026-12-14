@@ -18,9 +18,11 @@
 package com.watabou.pixeldungeon.items.potions;
 
 import com.watabou.pixeldungeon.Badges;
+import com.watabou.pixeldungeon.Dungeon;
 import com.watabou.pixeldungeon.actors.hero.Hero;
 import com.watabou.pixeldungeon.sprites.CharSprite;
 import com.watabou.pixeldungeon.utils.GLog;
+import textualmold9830.Preferences;
 
 public class PotionOfMight extends PotionOfStrength {
 
@@ -31,14 +33,25 @@ public class PotionOfMight extends PotionOfStrength {
 	@Override
 	protected void apply( Hero hero ) {
 		setKnown();
-
+		if (Preferences.potionOfStrengthAppliesToEveryone){
+			for (Hero h : Dungeon.heroes) {
+			    if (h != null) {
+			        apply(h);
+			    }
+			}
+			
+		} else {
+			applyEffect(hero);
+		}
+		Badges.validateStrengthAttained(hero);
+		applyEffect(hero);
+	}
+	private void applyEffect(Hero hero) {
 		hero.setSTR(hero.getSTR() + 1);
 		hero.setHT(hero.getHT() + 5);
 		hero.setHP(hero.getHP() + 5);
 		hero.getSprite().showStatus( CharSprite.POSITIVE, "+1 str, +5 ht" );
-		GLog.p( "Newfound strength surges through your body." );
-
-		Badges.validateStrengthAttained(hero);
+		GLog.pWithTarget(hero.networkID, "Newfound strength surges through your body." );
 	}
 
 	@Override
