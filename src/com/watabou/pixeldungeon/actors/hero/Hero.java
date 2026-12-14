@@ -26,7 +26,6 @@ import com.watabou.pixeldungeon.actors.Actor;
 import com.watabou.pixeldungeon.actors.Alignment;
 import com.watabou.pixeldungeon.actors.Char;
 import com.watabou.pixeldungeon.actors.buffs.*;
-import com.watabou.pixeldungeon.actors.mobs.Mob;
 import com.watabou.pixeldungeon.actors.mobs.npcs.NPC;
 import com.watabou.pixeldungeon.effects.CheckedCell;
 import com.watabou.pixeldungeon.effects.Speck;
@@ -37,12 +36,14 @@ import com.watabou.pixeldungeon.items.keys.GoldenKey;
 import com.watabou.pixeldungeon.items.keys.IronKey;
 import com.watabou.pixeldungeon.items.keys.Key;
 import com.watabou.pixeldungeon.items.keys.SkeletonKey;
-import com.watabou.pixeldungeon.items.potions.Potion;
 import com.watabou.pixeldungeon.items.potions.PotionOfHealing;
 import com.watabou.pixeldungeon.items.potions.PotionOfMight;
 import com.watabou.pixeldungeon.items.potions.PotionOfStrength;
 import com.watabou.pixeldungeon.items.rings.*;
-import com.watabou.pixeldungeon.items.scrolls.*;
+import com.watabou.pixeldungeon.items.scrolls.ScrollOfEnchantment;
+import com.watabou.pixeldungeon.items.scrolls.ScrollOfMagicMapping;
+import com.watabou.pixeldungeon.items.scrolls.ScrollOfRecharging;
+import com.watabou.pixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.watabou.pixeldungeon.items.wands.Wand;
 import com.watabou.pixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.watabou.pixeldungeon.items.weapon.missiles.MissileWeapon;
@@ -370,9 +371,9 @@ public class Hero extends Char {
 			hasteLevel += ((RingOfHaste.Haste)buff).level;
 		}
 		super.spend( hasteLevel == 0 ? time : (float)(time * Math.pow( 1.1, -hasteLevel )) );
-	};
+	}
 
-	public void spendAndNext( float time ) {
+    public void spendAndNext( float time ) {
 		busy();
 		spend( time );
 		next();
@@ -605,15 +606,15 @@ public class Hero extends Char {
 						// Do nothing
 					} else {
 						boolean important =
-							((item instanceof ScrollOfUpgrade || item instanceof ScrollOfEnchantment) && ((Scroll)item).isKnown()) ||
-							((item instanceof PotionOfStrength || item instanceof PotionOfMight) && ((Potion)item).isKnown());
+							((item instanceof ScrollOfUpgrade || item instanceof ScrollOfEnchantment) && item.isKnown()) ||
+							((item instanceof PotionOfStrength || item instanceof PotionOfMight) && item.isKnown());
 						if (important) {
 							GLog.pWithTarget(networkID, TXT_YOU_NOW_HAVE, item.name() );
 							for (int i = 0; i < Dungeon.heroes.length; i++)
-							if (Preferences.itemCollectedMessageMode == Preferences.ITEM_COLLECTED_MESSAGE_MODE.SHOW_FOR_ALL_NOT_IMPORTANT)
-							{
-								important = false;
-							}
+                                if (Preferences.itemCollectedMessageMode == Preferences.ITEM_COLLECTED_MESSAGE_MODE.SHOW_FOR_ALL_NOT_IMPORTANT) {
+                                    important = false;
+                                    break;
+                                }
 						} else {
 							GLog.iWithTarget(networkID, TXT_YOU_NOW_HAVE, item.name() );
 						}
@@ -858,9 +859,8 @@ public class Hero extends Char {
 				}
 				break;
 			case BATTLEMAGE:
-				if (wep instanceof Wand) {
-					Wand wand = (Wand)wep;
-					if (wand.getCurCharges() >= wand.maxCharges) {
+				if (wep instanceof Wand wand) {
+                    if (wand.getCurCharges() >= wand.maxCharges) {
 
 						wand.use(this);
 
@@ -922,15 +922,14 @@ public class Hero extends Char {
 
 		boolean newEnemy = false;
 		for (Actor actor: Actor.all()) {
-			if (actor instanceof Char) {
-				Char possibleEnemy = (Char) actor;
-				if ( fieldOfView[ possibleEnemy.pos ] && Alignment.isHostile(possibleEnemy.alignment, alignment)){
+			if (actor instanceof Char possibleEnemy) {
+                if ( fieldOfView[ possibleEnemy.pos ] && Alignment.isHostile(possibleEnemy.alignment, alignment)){
 					visible.add(possibleEnemy);
 					if (!visibleEnemies.contains( possibleEnemy )) {
 						newEnemy = true;
 					}
-				};
-			}
+				}
+            }
 		}
 		if (newEnemy) {
 			interrupt();
@@ -1009,7 +1008,7 @@ public class Hero extends Char {
 		if (cell < 0 ){
 			return false;
 		}
-		if (cell >= Dungeon.level.LENGTH){
+		if (cell >= Level.LENGTH){
 			return false;
 		}
 
@@ -1249,7 +1248,7 @@ public class Hero extends Char {
 
 		Dungeon.observeAll();
 
-		this.belongings.identify();
+		//this.belongings.identify();
 
 		int pos = this.pos;
 
@@ -1266,46 +1265,29 @@ public class Hero extends Char {
 		//These must drop;
 		ArrayList<Item> mustDropItems = new ArrayList<Item>();
 		for(int i = 0; i < items.size(); i++) {
-			Item item = Random.element(mustDropItems);
-			//Every important item should drop
-			//Keys are important but also every item that would prevent others from completing the game
-			boolean isImportant = false;
-			if (item instanceof Key) {
-				isImportant = true;
-			}
-			//Limited drops are important
-			if (item instanceof PotionOfStrength || item instanceof ScrollOfUpgrade){
-				isImportant = true;
-			}
-			//Rare consumables are too
-			if (item instanceof PotionOfMight || item instanceof ScrollOfEnchantment){
-				isImportant = true;
-			}
-			//Boss drops are important
-			if (item instanceof LloydsBeacon || item instanceof TomeOfMastery || item instanceof RingOfThorns || item instanceof ArmorKit || item instanceof Amulet) {
-				isImportant = true;
-			}
-			//Potion of healing is debatable
-			if (item instanceof PotionOfHealing) {
-				isImportant = true;
-			}
-			if (isImportant) {
-				mustDropItems.add(item);
-			}
+			Item item = items.get(i);
+			switch (Preferences.heroDeathItemBehaviour) {
+			case KEEP_EQUIPMENT -> {
+			if (!item.isEquipped(this)) {
+			mustDropItems.add( item );
+            }
+            }
+            case DROP_EVERYTHING -> {
+            mustDropItems.add( item );
+            }
+            case DROP_IMPORTANT -> {
+            if (isImportantItem(item)) {
+            mustDropItems.add( item );
+            }
+            }
+		}
+
 		}
 		for(Item importantItem : mustDropItems){
 			 Dungeon.level.drop(importantItem , Random.element(passable)).sendDropVisualAction(pos);
 			 //We do not want duplicates
+			 belongings.backpack.items.remove(importantItem);
 			 items.remove(importantItem);
-		}
-		for (Integer cell : passable) {
-			if (items.isEmpty()) {
-				break;
-			}
-
-			Item item = Random.element( items );
-			Dungeon.level.drop( item, cell ).sendDropVisualAction(pos);
-			items.remove( item );
 		}
 
 		GameScene.gameOver(this);
@@ -1315,6 +1297,27 @@ public class Hero extends Char {
 		}
 		freeCell(pos);
 		//Dungeon.deleteGame( this.heroClass, true );
+	}
+
+	private static boolean isImportantItem(Item item) {
+		boolean isImportant = item instanceof Key;
+        //Limited drops are important
+		if (item instanceof PotionOfStrength || item instanceof ScrollOfUpgrade){
+			isImportant = true;
+		}
+		//Rare consumables are too
+		if (item instanceof PotionOfMight || item instanceof ScrollOfEnchantment){
+			isImportant = true;
+		}
+		//Boss drops are important
+		if (item instanceof LloydsBeacon || item instanceof TomeOfMastery || item instanceof RingOfThorns || item instanceof ArmorKit || item instanceof Amulet) {
+			isImportant = true;
+		}
+		//Potion of healing is debatable
+		if (item instanceof PotionOfHealing) {
+			isImportant = true;
+		}
+		return isImportant;
 	}
 
 	@Override
@@ -1363,7 +1366,7 @@ public class Hero extends Char {
 				theKey = null;
 			}
 
-			int doorCell = ((HeroAction.Unlock)curAction).dst;
+			int doorCell = curAction.dst;
 			int door = Dungeon.level.map[doorCell];
 
 			Level.set( doorCell, door == Terrain.LOCKED_DOOR ? Terrain.DOOR : Terrain.UNLOCKED_EXIT );
@@ -1376,7 +1379,7 @@ public class Hero extends Char {
 				theKey = null;
 			}
 
-			Heap heap = Dungeon.level.heaps.get( ((HeroAction.OpenChest)curAction).dst );
+			Heap heap = Dungeon.level.heaps.get( curAction.dst );
 			if (heap.type == Type.SKELETON) {
 				Sample.INSTANCE.play( Assets.SND_BONES );
 			}
@@ -1538,8 +1541,8 @@ public class Hero extends Char {
 		sendHeroGold(networkID, gold);
 	}
 
-	public static interface Doom {
-		public void onDeath();
+	public interface Doom {
+		void onDeath();
 	}
 
 	@Override

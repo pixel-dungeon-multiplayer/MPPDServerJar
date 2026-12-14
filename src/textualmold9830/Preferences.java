@@ -33,6 +33,7 @@ public class Preferences {
     public static boolean potionOfStrengthAppliesToEveryone = true;
     public static int levelSize = 32;
     public static ITEM_COLLECTED_MESSAGE_MODE itemCollectedMessageMode;
+    public static HERO_DEATH_ITEM_BEHAVIOUR heroDeathItemBehaviour = HERO_DEATH_ITEM_BEHAVIOUR.DROP_IMPORTANT;
 
     public static NO_CONNECTED_HERO_BEHAVIOUR noConnectedHeroBehaviour = NO_CONNECTED_HERO_BEHAVIOUR.PAUSE_ACTORS;
     public static String serverUUID = UUID.randomUUID().toString();
