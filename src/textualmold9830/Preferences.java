@@ -32,6 +32,7 @@ public class Preferences {
     public static boolean sharedHunger = true;
     public static boolean potionOfStrengthAppliesToEveryone = true;
     public static int levelSize = 32;
+    public static boolean reviveHeroOnNewLevel = true;
     public static ITEM_COLLECTED_MESSAGE_MODE itemCollectedMessageMode;
     public static HERO_DEATH_ITEM_BEHAVIOUR heroDeathItemBehaviour = HERO_DEATH_ITEM_BEHAVIOUR.DROP_IMPORTANT;
 

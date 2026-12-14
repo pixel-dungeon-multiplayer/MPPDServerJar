@@ -39,7 +39,6 @@ import com.watabou.pixeldungeon.items.wands.Wand;
 import com.watabou.pixeldungeon.levels.*;
 import com.watabou.pixeldungeon.network.SendData;
 import com.watabou.pixeldungeon.network.Server;
-import com.watabou.pixeldungeon.scenes.InterLevelSceneServer;
 import com.watabou.pixeldungeon.scenes.StartScene;
 import com.watabou.pixeldungeon.utils.BArray;
 import com.watabou.pixeldungeon.utils.Utils;
@@ -49,7 +48,7 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import textualmold9830.plugins.PluginManager;
+import textualmold9830.Preferences;
 import textualmold9830.plugins.events.DungeonGenerateLevelEvent;
 
 import java.io.IOException;
@@ -61,7 +60,6 @@ import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.util.*;
 
-import static com.watabou.pixeldungeon.BuildConfig.DEBUG;
 import static com.watabou.pixeldungeon.HeroHelp.getHeroID;
 import static com.watabou.pixeldungeon.network.SendData.*;
 
@@ -216,6 +214,13 @@ public class Dungeon {
 		level.create();
 		Statistics.qualifiedForNoKilling = !bossLevel(depth);
 
+		if (Preferences.reviveHeroOnNewLevel) {
+			for (Hero hero : Dungeon.heroes) {
+				if (hero != null && !hero.isAlive()) {
+					hero.resurrect(-1);
+				}
+			}
+		}
 		return level;
 	}
 
@@ -282,7 +287,7 @@ public class Dungeon {
 		{
 			Bundle bundle = new Bundle();
 			hero.storeInBundle(bundle);
-            OutputStream saveFile = Files.newOutputStream(Path.of("save/heroes",hero.getUUID()), StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.APPEND);
+            OutputStream saveFile = Files.newOutputStream(Path.of(HEROES_DIRECTORY,hero.getUUID()), StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.APPEND);
 			Bundle.write(bundle, saveFile);
 			saveFile.close();
         } catch (IOException e) {
@@ -291,7 +296,7 @@ public class Dungeon {
     }
 	public static Optional<Hero> loadHero(String uuid){
 		if (uuid != null && !uuid.isBlank()) {
-			Path savePath = Path.of("save/heroes/", uuid);
+			Path savePath = Path.of(HEROES_DIRECTORY, uuid);
 			if (Files.exists(savePath)) {
 				try {
 					Bundle bundle = Bundle.read(Files.newInputStream(savePath));
@@ -408,7 +413,7 @@ public class Dungeon {
 
 	public static final String GAME_FILE = "save/game.dat";
 	private static final String DEPTH_FILE = "save/depth%d.dat";
-	private static final String HERO_DIRECTORY = "save/heroes/";
+	public static final String HEROES_DIRECTORY = "save/heroes/";
 
 	/*
 	private static final String WR_GAME_FILE	= "warrior.dat";
@@ -641,15 +646,15 @@ public class Dungeon {
 
 		try {
 			Files.deleteIfExists(Paths.get(GAME_FILE));
-			if (Files.exists(Path.of("save/heroes/"))) {
-			Files.list(Path.of("save/heroes/")).forEach((path->{
+			if (Files.exists(Path.of(HEROES_DIRECTORY))) {
+				Files.list(Path.of(HEROES_DIRECTORY)).forEach((path->{
 				try {
 					Files.delete(path);
 				} catch (Exception e) {
 					e.printStackTrace();
 				}
 			}));
-			Files.delete(Path.of("save/heroes/"));
+				Files.delete(Path.of(HEROES_DIRECTORY));
 			}
 
 		} catch (IOException e) {
