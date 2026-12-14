@@ -94,8 +94,10 @@ public class RelayThread extends Thread {
                     this.callback.onDisconnect();
                     if (restartCount < 10) {
                         if (restartCount > 3) {
+                            //we silently restart relay for the first 3 attempts.
                             System.out.println("Restarting relay");
                         }
+                        Thread.sleep(6000);
                         new RelayThread().start();
                         restartCount++;
                     } else {
@@ -107,8 +109,9 @@ public class RelayThread extends Thread {
                 int port = port_obj.getInt("port");
                 Socket client = new Socket(relayServerAddress, port);
                 Server.startClientThread(client);
+                restartCount = 0;
             }
-        } catch (IOException | JSONException e) {
+        } catch (IOException | JSONException | InterruptedException e) {
             e.printStackTrace();
             restartCount = 0;
             GLog.h("relay thread stopped");
