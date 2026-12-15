@@ -25,7 +25,7 @@ public class EventBus {
     protected static void registerListener(Listener listener) {
         listeners.add(listener);
         listenerMethodsMap.putIfAbsent(listener, new ArrayList<>());
-        for (Method method : listenerMethodsMap.get(listener)) {
+        for (Method method : listener.getClass().getDeclaredMethods() ) {
             if (method.getParameterCount() == 1 && method.isAnnotationPresent(EventListener.class)) {
                 try {
                     method.setAccessible(true);
